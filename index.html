@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QR на Canvas (qrcode.js)</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #0b1020;
+        --card: rgba(255, 255, 255, 0.08);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.7);
+        --border: rgba(255, 255, 255, 0.14);
+        --accent: #7c5cff;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f7fb;
+          --card: rgba(0, 0, 0, 0.04);
+          --text: rgba(0, 0, 0, 0.9);
+          --muted: rgba(0, 0, 0, 0.6);
+          --border: rgba(0, 0, 0, 0.12);
+          --accent: #5b4bff;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans",
+          "Liberation Sans", sans-serif;
+        background: radial-gradient(1200px 800px at 10% 10%, rgba(124, 92, 255, 0.25), transparent 55%),
+          radial-gradient(900px 700px at 90% 20%, rgba(0, 210, 255, 0.18), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+      }
+      .app {
+        width: min(980px, 100%);
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 18px;
+      }
+      @media (max-width: 880px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+        backdrop-filter: blur(10px);
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 12px 0;
+        letter-spacing: 0.2px;
+      }
+      p {
+        margin: 0 0 14px 0;
+        color: var(--muted);
+        line-height: 1.45;
+        font-size: 13px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 8px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        align-items: end;
+      }
+      .actions {
+        display: grid;
+        gap: 10px;
+      }
+      .controls {
+        margin-top: 12px;
+        display: grid;
+        gap: 10px;
+        grid-template-columns: 1fr 1fr;
+      }
+      @media (max-width: 880px) {
+        .controls {
+          grid-template-columns: 1fr;
+        }
+      }
+      .control {
+        display: grid;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .controlRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      input[type="color"] {
+        width: 44px;
+        height: 32px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .small {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 0;
+      }
+      input[type="text"] {
+        width: 100%;
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text);
+        outline: none;
+      }
+      input[type="text"]:focus {
+        border-color: rgba(124, 92, 255, 0.6);
+        box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.15);
+      }
+      button {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(124, 92, 255, 0.35);
+        background: linear-gradient(180deg, rgba(124, 92, 255, 0.95), rgba(91, 75, 255, 0.95));
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button.secondary {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: var(--border);
+        color: var(--text);
+      }
+      button.secondary:hover {
+        border-color: rgba(124, 92, 255, 0.45);
+      }
+      .meta {
+        margin-top: 10px;
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .error {
+        font-size: 12px;
+        color: #ff6b6b;
+        min-height: 16px;
+      }
+      .ok {
+        font-size: 12px;
+        color: #2ecc71;
+        min-height: 16px;
+      }
+      .canvasWrap {
+        display: grid;
+        gap: 10px;
+        justify-items: center;
+      }
+      .history {
+        margin-top: 14px;
+        display: grid;
+        gap: 10px;
+      }
+      .historyHeader {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .historyList {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 10px;
+      }
+      .historyItem {
+        display: grid;
+        grid-template-columns: 56px 1fr;
+        gap: 10px;
+        align-items: center;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        cursor: pointer;
+      }
+      .historyItem:hover {
+        border-color: rgba(124, 92, 255, 0.45);
+      }
+      .historyThumb {
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: white;
+        display: block;
+      }
+      .historyText {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      .historyTitle {
+        font-size: 13px;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .historyMeta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      canvas {
+        width: 100%;
+        max-width: 360px;
+        aspect-ratio: 1 / 1;
+        background: white;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+      }
+      .footer {
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .footer code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+          monospace;
+      }
+      #qrHidden {
+        position: absolute;
+        left: -99999px;
+        top: -99999px;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="card">
+        <h1>Генерация QR-кода на Canvas</h1>
+        <p>
+          Введите текст, нажмите кнопку — QR-код будет отрисован на элементе <code>&lt;canvas&gt;</code>.
+        </p>
+
+        <div class="row">
+          <div>
+            <label for="qrText">Текст для QR-кода</label>
+            <input id="qrText" type="text" placeholder="Например: https://example.com" autocomplete="off" />
+            <div class="meta">
+              <div class="hint">Подсказка: Enter тоже генерирует</div>
+              <div id="error" class="error" role="status" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button id="btnGenerate" type="button">Сгенерировать QR</button>
+            <button id="btnCopy" class="secondary" type="button">Копировать</button>
+            <button id="btnDownload" class="secondary" type="button">Скачать PNG</button>
+          </div>
+        </div>
+
+        <div class="controls" aria-label="Настройки QR-кода">
+          <div class="control">
+            <div class="controlRow">
+              <label for="colorDark" style="margin: 0">Цвет QR</label>
+              <input id="colorDark" type="color" value="#000000" />
+            </div>
+            <p class="small">Цвет “квадратиков” QR-кода.</p>
+          </div>
+          <div class="control">
+            <div class="controlRow">
+              <label for="colorLight" style="margin: 0">Цвет фона</label>
+              <input id="colorLight" type="color" value="#ffffff" />
+            </div>
+            <p class="small">Фон, на котором рисуется QR-код.</p>
+          </div>
+        </div>
+
+        <div class="history" aria-label="История генераций">
+          <div class="historyHeader">
+            <div class="hint">История генераций (клик — восстановить)</div>
+            <button id="btnClearHistory" class="secondary" type="button">Очистить</button>
+          </div>
+          <ul id="historyList" class="historyList"></ul>
+        </div>
+
+        <div class="footer">
+          Библиотека: <code>qrcode.js</code> через CDN (без NPM).
+        </div>
+      </section>
+
+      <section class="card canvasWrap">
+        <h1 style="justify-self: start">Canvas</h1>
+        <canvas id="qrCanvas" width="360" height="360" aria-label="QR-код"></canvas>
+        <p style="margin: 0; text-align: center">
+          Если фон выглядит не белым, браузер может применять цветовую схему — сам QR остаётся корректным.
+        </p>
+      </section>
+    </main>
+
+    <div id="qrHidden" aria-hidden="true"></div>
+
+    <!-- qrcode.js (davidshimjs/qrcodejs) -->
+    <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+    <script>
+      (function () {
+        const input = document.getElementById("qrText");
+        const btn = document.getElementById("btnGenerate");
+        const btnCopy = document.getElementById("btnCopy");
+        const btnDownload = document.getElementById("btnDownload");
+        const btnClearHistory = document.getElementById("btnClearHistory");
+        const canvas = document.getElementById("qrCanvas");
+        const errorEl = document.getElementById("error");
+        const hidden = document.getElementById("qrHidden");
+        const historyList = document.getElementById("historyList");
+        const colorDarkInput = document.getElementById("colorDark");
+        const colorLightInput = document.getElementById("colorLight");
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          errorEl.textContent = "Не удалось получить 2D-контекст canvas.";
+          btn.disabled = true;
+          btnCopy.disabled = true;
+          btnDownload.disabled = true;
+          input.disabled = true;
+          return;
+        }
+
+        const size = Math.min(canvas.width, canvas.height);
+        let qrcode = null;
+        let hasGenerated = false;
+        const HISTORY_KEY = "qr_history_v1";
+        const HISTORY_LIMIT = 12;
+
+        function setError(message) {
+          errorEl.textContent = message || "";
+        }
+
+        function setOk(message) {
+          errorEl.textContent = message || "";
+          errorEl.classList.toggle("error", !message);
+          errorEl.classList.toggle("ok", !!message);
+        }
+
+        function setErrorText(message) {
+          errorEl.textContent = message || "";
+          errorEl.classList.toggle("error", !!message);
+          errorEl.classList.toggle("ok", false);
+        }
+
+        function clearCanvas() {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = colorLightInput.value || "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        }
+
+        function toPngBlob() {
+          return new Promise((resolve) => {
+            canvas.toBlob((blob) => resolve(blob), "image/png");
+          });
+        }
+
+        function downloadPngFallback() {
+          const a = document.createElement("a");
+          a.href = canvas.toDataURL("image/png");
+          a.download = "qr.png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+
+        function downloadPng() {
+          if (!hasGenerated) {
+            setErrorText("Сначала сгенерируйте QR-код.");
+            return;
+          }
+          downloadPngFallback();
+          setOk("PNG скачан.");
+        }
+
+        async function copyQr() {
+          if (!hasGenerated) {
+            setErrorText("Сначала сгенерируйте QR-код.");
+            return;
+          }
+
+          try {
+            const blob = await toPngBlob();
+            if (!blob) {
+              setErrorText("Не удалось подготовить изображение для копирования.");
+              return;
+            }
+
+            if (
+              !navigator.clipboard ||
+              typeof navigator.clipboard.write !== "function" ||
+              typeof window.ClipboardItem !== "function"
+            ) {
+              downloadPngFallback();
+              setOk("Копирование не поддерживается — PNG скачан.");
+              return;
+            }
+
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            setOk("QR-код скопирован в буфер обмена.");
+          } catch (e) {
+            // Часто это блокируется из-за прав/контекста (file://) или политик браузера.
+            downloadPngFallback();
+            setOk("Не удалось скопировать — PNG скачан (ограничения браузера).");
+          }
+        }
+
+        function safeJsonParse(text, fallback) {
+          try {
+            return JSON.parse(text);
+          } catch {
+            return fallback;
+          }
+        }
+
+        function loadHistory() {
+          const raw = localStorage.getItem(HISTORY_KEY);
+          const parsed = safeJsonParse(raw, []);
+          return Array.isArray(parsed) ? parsed : [];
+        }
+
+        function saveHistory(items) {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(items));
+        }
+
+        function formatTime(ts) {
+          try {
+            return new Intl.DateTimeFormat("ru-RU", {
+              year: "numeric",
+              month: "2-digit",
+              day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            }).format(new Date(ts));
+          } catch {
+            return new Date(ts).toLocaleString();
+          }
+        }
+
+        function renderHistory() {
+          const items = loadHistory();
+          historyList.innerHTML = "";
+
+          if (items.length === 0) {
+            const li = document.createElement("li");
+            li.className = "hint";
+            li.textContent = "История пуста.";
+            historyList.appendChild(li);
+            return;
+          }
+
+          for (const item of items) {
+            const li = document.createElement("li");
+            li.className = "historyItem";
+            li.tabIndex = 0;
+            li.setAttribute("role", "button");
+            li.setAttribute("aria-label", "Восстановить генерацию");
+
+            const img = document.createElement("img");
+            img.className = "historyThumb";
+            img.alt = "QR превью";
+            img.src = item.dataUrl;
+
+            const box = document.createElement("div");
+            box.className = "historyText";
+
+            const title = document.createElement("div");
+            title.className = "historyTitle";
+            title.textContent = item.text;
+
+            const meta = document.createElement("div");
+            meta.className = "historyMeta";
+            meta.textContent = `${formatTime(item.ts)} • ${item.colorDark} на ${item.colorLight}`;
+
+            box.appendChild(title);
+            box.appendChild(meta);
+            li.appendChild(img);
+            li.appendChild(box);
+
+            const restore = () => {
+              input.value = item.text;
+              colorDarkInput.value = item.colorDark;
+              colorLightInput.value = item.colorLight;
+              generate({ skipHistory: true });
+              setOk("Восстановлено из истории.");
+            };
+
+            li.addEventListener("click", restore);
+            li.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") restore();
+            });
+
+            historyList.appendChild(li);
+          }
+        }
+
+        function addToHistory(entry) {
+          const items = loadHistory();
+          // Уберём полный дубль (тот же текст + цвета)
+          const filtered = items.filter(
+            (x) => !(x.text === entry.text && x.colorDark === entry.colorDark && x.colorLight === entry.colorLight),
+          );
+          filtered.unshift(entry);
+          saveHistory(filtered.slice(0, HISTORY_LIMIT));
+          renderHistory();
+        }
+
+        function ensureQrInstance() {
+          if (qrcode) return;
+          qrcode = new QRCode(hidden, {
+            text: "",
+            width: size,
+            height: size,
+            colorDark: colorDarkInput.value || "#000000",
+            colorLight: colorLightInput.value || "#ffffff",
+            correctLevel: QRCode.CorrectLevel.M,
+          });
+        }
+
+        function drawToCanvasFromHidden() {
+          const generatedCanvas = hidden.querySelector("canvas");
+          if (!generatedCanvas) {
+            setErrorText("QR-код не был сгенерирован (canvas не найден).");
+            return;
+          }
+
+          clearCanvas();
+          ctx.drawImage(generatedCanvas, 0, 0, canvas.width, canvas.height);
+        }
+
+        function resetQrInstance() {
+          qrcode = null;
+          hidden.innerHTML = "";
+        }
+
+        function generate(options) {
+          const text = (input.value || "").trim();
+          if (!text) {
+            setErrorText("Введите текст для генерации.");
+            clearCanvas();
+            hasGenerated = false;
+            return;
+          }
+
+          setErrorText("");
+          resetQrInstance();
+          ensureQrInstance();
+          qrcode.makeCode(text);
+          drawToCanvasFromHidden();
+          hasGenerated = true;
+
+          const skipHistory = options && options.skipHistory;
+          if (!skipHistory) {
+            addToHistory({
+              ts: Date.now(),
+              text,
+              colorDark: colorDarkInput.value || "#000000",
+              colorLight: colorLightInput.value || "#ffffff",
+              dataUrl: canvas.toDataURL("image/png"),
+            });
+          }
+        }
+
+        btn.addEventListener("click", () => generate());
+        btnCopy.addEventListener("click", copyQr);
+        btnDownload.addEventListener("click", downloadPng);
+        btnClearHistory.addEventListener("click", () => {
+          saveHistory([]);
+          renderHistory();
+          setOk("История очищена.");
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") generate();
+        });
+        colorDarkInput.addEventListener("change", () => {
+          if (hasGenerated) generate({ skipHistory: true });
+        });
+        colorLightInput.addEventListener("change", () => {
+          if (hasGenerated) generate({ skipHistory: true });
+        });
+
+        clearCanvas();
+        renderHistory();
+      })();
+    </script>
+  </body>
+</html>
+
